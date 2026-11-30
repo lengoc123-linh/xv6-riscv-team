@@ -21,7 +21,15 @@ struct vmexit_info {
     uint64 htval;
     uint64 guest_a0;
     uint64 guest_sp;
+
+    // Week 6 - Full integer register context
+    uint64 gpr[32];
 };
+
+_Static_assert(
+    __builtin_offsetof(struct vmexit_info, gpr) == 56,
+    "vmexit_info layout mismatch"
+);
 
 extern char guest_payload_start[];
 extern char guest_payload_end[];
@@ -262,6 +270,16 @@ guest_run(struct guest *g)
     struct vcpu_state vcpu;
     memset(&vcpu, 0, sizeof(vcpu));
 
+    // WEEK 6 - Guest execution context
+    uint64 next_pc = g->gpa_base;
+
+    info.gpr[VCPU_REG_SP] =
+        g->gpa_base + g->ram_size;
+
+    // Diem bat dau Guest Entry / Guest Resume
+    guest_enter_again:
+        ;
+
     // Luu trang thai Host
     uint64 old_sstatus = r_sstatus();
     uint64 old_sie = r_sie();
@@ -309,9 +327,12 @@ guest_run(struct guest *g)
     w_sstatus((old_sstatus | TEST_SPP) &
               ~(TEST_SIE | TEST_SPIE));
 
-    // Chuyen sang Guest va cho VM Exit
-    guest_enter(g->gpa_base,
-                g->gpa_base + g->ram_size,
+    // WEEK 6 - Guest Entry / Guest Resume
+    printk("[W6-RESUME] Enter Guest at PC = 0x%lx\n",
+        next_pc);
+
+    guest_enter(next_pc,
+                info.gpr[VCPU_REG_SP],
                 &info);
 
     // Da quay ve HS-mode
@@ -354,12 +375,14 @@ guest_run(struct guest *g)
     vcpu.htval = info.htval;
     vcpu.hstatus = info.hstatus;
 
-    vcpu.gpr[VCPU_REG_A0] = info.guest_a0;
-    vcpu.gpr[VCPU_REG_SP] = info.guest_sp;
+    // WEEK 6 - Capture all integer registers
+    for(int i = 0; i < 32; i++)
+    {
+        vcpu.gpr[i] = info.gpr[i];
+    }
 
-    vcpu.valid_gpr_mask =
-        (1UL << VCPU_REG_A0) |
-        (1UL << VCPU_REG_SP);
+    // Tat ca 32 vi tri GPR da duoc ghi nhan
+    vcpu.valid_gpr_mask = 0xffffffffUL;
     
     // =============================================
     // WEEK 6 - VCPU STATE MANAGEMENT
@@ -449,14 +472,67 @@ guest_run(struct guest *g)
     }
 
     // Kiem chung Guest VS-ECALL
+    
+    // =============================================
+    // WEEK 6 - GUEST RESUME
+    // =============================================
+
     if(info.scause == 10 &&
-       (info.hstatus & TEST_SPV) &&
-       info.guest_a0 == 123)
+    (info.hstatus & TEST_SPV))
     {
-        printk("[W4-VS] TEST PASS: Guest executed in VS-mode\n");
-        return 0;
+        printk("[W6-RESUME] VM Exit #%ld\n",
+            vcpu.exit_count);
+
+        printk("[W6-RESUME] Guest a0 = %ld\n",
+            vcpu.gpr[10]);
+
+        printk("[W6-RESUME] Guest t3 = %ld\n",
+            vcpu.gpr[28]);
+
+        printk("[W6-RESUME] Guest s2 = %ld\n",
+            vcpu.gpr[18]);
+
+        // VM Exit lan 1
+        if(vcpu.exit_count == 1)
+        {
+            if(vcpu.resume_valid &&
+            vcpu.gpr[10] == 123 &&
+            vcpu.gpr[28] == 41 &&
+            vcpu.gpr[18] == 99)
+            {
+                printk("[W6-RESUME] First ECALL handled\n");
+
+                // Cap nhat Guest PC
+                next_pc = vcpu.resume_pc;
+
+                printk("[W6-RESUME] Next PC = 0x%lx\n",
+                    next_pc);
+
+                printk("[W6-RESUME] Restoring guest context\n");
+
+                // Quay lai Guest
+                goto guest_enter_again;
+            }
+        }
+
+        // VM Exit lan 2
+        if(vcpu.exit_count == 2)
+        {
+            if(vcpu.gpr[10] == 124 &&
+            vcpu.gpr[28] == 42 &&
+            vcpu.gpr[18] == 100 &&
+            vcpu.gpr[VCPU_REG_SP] ==
+                g->gpa_base + g->ram_size)
+            {
+                printk("[W6-RESUME] Second ECALL received\n");
+                printk("[W6-RESUME] Register preservation PASS\n");
+                printk("[W6-RESUME] TEST PASS: Guest resumed successfully\n");
+                return 0;
+            }
+        }
     }
 
-    printk("[W4-VS] TEST FAIL\n");
+    printk("[W6-RESUME] TEST FAIL\n");
     return -1;
+
 }
