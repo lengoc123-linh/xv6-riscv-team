@@ -101,6 +101,124 @@ fence_guest(void)
                  : "memory");
 }
 
+// =============================================
+// WEEK 6 - GUEST MEMORY ACCESS TEST
+// =============================================
+
+static int
+guest_memory_test(struct guest *g)
+{
+    char buf[4];
+    int pass = 0;
+    int ret;
+
+    if(g == 0 ||
+       g->ram_pages[1] == 0 ||
+       g->ram_pages[2] == 0)
+        return -1;
+
+    char *page1 = (char *)g->ram_pages[1];
+    char *page2 = (char *)g->ram_pages[2];
+
+    // Luu du lieu ban dau
+    char old_a = page1[PGSIZE - 2];
+    char old_b = page1[PGSIZE - 1];
+    char old_c = page2[0];
+    char old_d = page2[1];
+
+    printk("\n[W6-MEM] START MEMORY TEST\n");
+
+    // Tao du lieu kiem thu
+    page1[PGSIZE - 2] = 'A';
+    page1[PGSIZE - 1] = 'B';
+    page2[0] = 'C';
+    page2[1] = 'D';
+
+    uint64 addr = g->gpa_base + 2 * PGSIZE - 2;
+
+    // TEST 1: Doc trong mot trang
+    memset(buf, 0, sizeof(buf));
+
+    ret = gstage_guest_read(g, addr, buf, 2);
+
+    if(ret == 0 && buf[0] == 'A' && buf[1] == 'B')
+    {
+        printk("[W6-MEM] Test 1: Single-page read PASS\n");
+        pass++;
+    }
+    else
+        printk("[W6-MEM] Test 1: FAIL\n");
+
+    // TEST 2: Doc qua hai trang
+    memset(buf, 0, sizeof(buf));
+
+    ret = gstage_guest_read(g, addr, buf, 4);
+
+    if(ret == 0 &&
+       buf[0] == 'A' && buf[1] == 'B' &&
+       buf[2] == 'C' && buf[3] == 'D')
+    {
+        printk("[W6-MEM] Test 2: Cross-page read PASS\n");
+        printk("[W6-MEM] Data = %c%c%c%c\n",
+               buf[0], buf[1], buf[2], buf[3]);
+        pass++;
+    }
+    else
+        printk("[W6-MEM] Test 2: FAIL\n");
+
+    // TEST 3: Doc ngoai Guest RAM
+    ret = gstage_guest_read(
+        g, g->gpa_base + g->ram_size, buf, 1);
+
+    if(ret == -1)
+    {
+        printk("[W6-MEM] Test 3: Invalid GPA rejected PASS\n");
+        pass++;
+    }
+    else
+        printk("[W6-MEM] Test 3: FAIL\n");
+
+    // TEST 4: Doc vuot gioi han Guest RAM
+    ret = gstage_guest_read(
+        g, g->gpa_base + g->ram_size - 2, buf, 4);
+
+    if(ret == -1)
+    {
+        printk("[W6-MEM] Test 4: Out-of-bound read rejected PASS\n");
+        pass++;
+    }
+    else
+        printk("[W6-MEM] Test 4: FAIL\n");
+
+    // TEST 5: GPA nho hon GPA Base
+    ret = gstage_guest_read(
+        g, g->gpa_base - 1, buf, 1);
+
+    if(ret == -1)
+    {
+        printk("[W6-MEM] Test 5: GPA below base rejected PASS\n");
+        pass++;
+    }
+    else
+        printk("[W6-MEM] Test 5: FAIL\n");
+
+    // Khoi phuc du lieu ban dau
+    page1[PGSIZE - 2] = old_a;
+    page1[PGSIZE - 1] = old_b;
+    page2[0] = old_c;
+    page2[1] = old_d;
+
+    printk("[W6-MEM] Result: %d/5 tests passed\n", pass);
+
+    if(pass == 5)
+    {
+        printk("[W6-MEM] ALL MEMORY ACCESS TESTS PASSED\n");
+        return 0;
+    }
+
+    return -1;
+}
+
 int
 guest_run(struct guest *g)
 {
@@ -115,16 +233,25 @@ guest_run(struct guest *g)
     if(code_size == 0 || code_size > PGSIZE)
         return -1;
 
+    
     // Dia chi bang trang goc Sv39x4
     uint64 root_pa = gstage_root_pa();
 
     if(root_pa & 0x3fff)
         return -1;
 
+    // WEEK 6 - Guest Memory Access Test
+    if(guest_memory_test(g) < 0)
+    {
+        printk("[W6-MEM] MEMORY TEST FAILED\n");
+        return -1;
+    }
+
     // Nap ma Guest vao trang RAM dau tien
     memmove(g->ram_pages[0],
             guest_payload_start,
             code_size);
+
 
     // Dong bo instruction cache
     asm volatile("fence.i" ::: "memory");
