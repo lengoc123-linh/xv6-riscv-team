@@ -11,7 +11,16 @@
 #define TEST_SPIE  (1UL << 5)
 #define TEST_SPP   (1UL << 8)
 #define TEST_SPV   (1UL << 7)
+// =============================================
+// WEEK 6 - GUEST HYPERCALL SERVICES
+// =============================================
 
+#define HCALL_PUTCHAR    1
+#define HCALL_WRITE      2
+#define HCALL_EXIT       3
+
+#define HCALL_MAX_LEN    64
+#define HCALL_MAX_EXITS  64
 // Thu tu cac truong phai trung voi guest_enter.S
 struct vmexit_info {
     uint64 scause;
@@ -476,6 +485,143 @@ guest_run(struct guest *g)
     // =============================================
     // WEEK 6 - GUEST RESUME
     // =============================================
+
+// =============================================
+// WEEK 6 - GUEST CONSOLE HYPERCALL
+// =============================================
+
+    if(info.scause == 10 &&
+    (info.hstatus & TEST_SPV) &&
+    info.gpr[17] != 0)
+    {
+        // a7: Ma dich vu Hypercall
+        uint64 service = info.gpr[17];
+
+        // a0, a1: Tham so tu Guest
+        uint64 arg0 = info.gpr[10];
+        uint64 arg1 = info.gpr[11];
+
+        int result = -1;
+
+        printk("\n[W6-HCALL] VM Exit #%ld\n",
+            vcpu.exit_count);
+
+        printk("[W6-HCALL] Service = %ld\n",
+            service);
+
+        // Xu ly tung loai Hypercall
+        switch(service)
+        {
+            // SERVICE 1: Xuat mot ky tu
+            case HCALL_PUTCHAR:
+
+                printk("[W6-HCALL] PUTCHAR\n");
+
+                if(arg0 <= 255)
+                {
+                    printk("[GUEST] %c\n", (int)arg0);
+                    result = 0;
+                }
+
+                break;
+
+            // SERVICE 2: Xuat chuoi tu Guest RAM
+            case HCALL_WRITE:
+            {
+                char buffer[HCALL_MAX_LEN];
+
+                printk("[W6-HCALL] WRITE\n");
+
+                printk("[W6-HCALL] GPA = 0x%lx\n",
+                    arg0);
+
+                printk("[W6-HCALL] Length = %ld\n",
+                    arg1);
+
+                // Kiem tra kich thuoc du lieu
+                if(arg1 == 0 || arg1 > sizeof(buffer))
+                {
+                    printk("[W6-HCALL] Invalid length\n");
+                    break;
+                }
+
+                // Doc du lieu tu Guest RAM
+                if(gstage_guest_read(
+                    g, arg0, buffer, arg1) < 0)
+                {
+                    printk("[W6-HCALL] Invalid Guest memory\n");
+                    break;
+                }
+
+                // Hien thi thong diep
+                printk("[GUEST] ");
+
+                for(uint64 i = 0; i < arg1; i++)
+                {
+                    printk("%c", (int)(uchar)buffer[i]);
+                }
+
+                printk("\n");
+
+                // Tra ve so byte da doc
+                result = (int)arg1;
+
+                break;
+            }
+
+            // SERVICE 3: Ket thuc Guest
+            case HCALL_EXIT:
+
+                printk("[W6-HCALL] EXIT\n");
+
+                printk("[W6-HCALL] Guest exit status = %ld\n",
+                    arg0);
+
+                printk("[W6-HCALL] Total VM Exits = %ld\n",
+                    vcpu.exit_count);
+
+                if(arg0 == 0)
+                {
+                    printk("[W6-HCALL] Guest completed successfully\n");
+                    printk("[W6-HCALL] Returned to Host\n");
+                    return 0;
+                }
+
+                printk("[W6-HCALL] Guest execution FAILED\n");
+                return -1;
+
+            // Ma dich vu khong hop le
+            default:
+
+                printk("[W6-HCALL] Unknown service\n");
+                result = -1;
+
+                break;
+        }
+
+        // Tra ket qua ve thanh ghi a0 cua Guest
+        info.gpr[10] = (uint64)result;
+
+        printk("[W6-HCALL] Return value = %d\n",
+            result);
+
+        // Kiem tra kha nang Guest Resume
+        if(!vcpu.resume_valid ||
+        vcpu.exit_count >= HCALL_MAX_EXITS)
+        {
+            printk("[W6-HCALL] Cannot resume Guest\n");
+            return -1;
+        }
+
+        // Cap nhat Program Counter
+        next_pc = vcpu.resume_pc;
+
+        printk("[W6-HCALL] Resume PC = 0x%lx\n",
+            next_pc);
+
+        // Tiep tuc thuc thi Guest
+        goto guest_enter_again;
+    }
 
     if(info.scause == 10 &&
     (info.hstatus & TEST_SPV))

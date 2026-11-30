@@ -4,30 +4,94 @@
 
 .option push
 .option norvc
+.option norelax
 
 .globl guest_payload_start
 .globl guest_payload_end
 
 guest_payload_start:
 
-    // Khoi tao cac thanh ghi Guest
-    li a0, 123
-    li t3, 41
-    li s2, 99
+    // =====================================
+    // TEST 1: HCALL_PUTCHAR
+    // =====================================
 
-    // VM Exit lan 1
+    li a7, 1
+    li a0, 72          // ASCII: H
     ecall
 
-    // Guest Resume bat dau tu day
-    addi a0, a0, 1
-    addi t3, t3, 1
-    addi s2, s2, 1
+    // Kiem tra gia tri tra ve
+    bnez a0, guest_fail
 
-    // VM Exit lan 2
+
+    // =====================================
+    // TEST 2: HCALL_WRITE
+    // =====================================
+
+    li a7, 2
+    lla a0, guest_message
+    li a1, 17
+    ecall
+
+    // Kiem tra so byte da doc
+    li t0, 17
+    bne a0, t0, guest_fail
+
+
+    // =====================================
+    // TEST 3: Invalid Guest memory
+    // =====================================
+
+    li a7, 2
+    li a0, 0x40004000
+    li a1, 1
+    ecall
+
+    // Mong doi ket qua = -1
+    li t0, -1
+    bne a0, t0, guest_fail
+
+
+    // =====================================
+    // TEST 4: Unknown Hypercall
+    // =====================================
+
+    li a7, 99
+    ecall
+
+    // Mong doi ket qua = -1
+    li t0, -1
+    bne a0, t0, guest_fail
+
+
+    // =====================================
+    // TEST 5: HCALL_EXIT
+    // =====================================
+
+    li a7, 3
+    li a0, 0
     ecall
 
 1:
     j 1b
+
+
+guest_fail:
+
+    // Ket thuc Guest voi trang thai loi
+    li a7, 3
+    li a0, 1
+    ecall
+
+2:
+    j 2b
+
+
+// Du lieu chuoi nam trong Guest RAM
+guest_message:
+
+    .ascii "Hello from Guest!"
+
+.balign 4
 
 guest_payload_end:
 
