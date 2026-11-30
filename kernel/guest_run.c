@@ -360,6 +360,57 @@ guest_run(struct guest *g)
     vcpu.valid_gpr_mask =
         (1UL << VCPU_REG_A0) |
         (1UL << VCPU_REG_SP);
+    
+    // =============================================
+    // WEEK 6 - VCPU STATE MANAGEMENT
+    // =============================================
+
+    // Dem so lan VM Exit
+    vcpu.exit_count++;
+
+    // Mac dinh chua co dia chi Resume hop le
+    vcpu.resume_pc = vcpu.pc;
+    vcpu.resume_valid = 0;
+
+    // Chuan bi dia chi Resume cho VS-ECALL
+    if(vcpu.scause == 10 &&
+    (vcpu.hstatus & TEST_SPV) &&
+    vcpu.pc >= g->gpa_base &&
+    vcpu.pc - g->gpa_base < code_size &&
+    code_size - (vcpu.pc - g->gpa_base) > 4)
+    {
+        vcpu.resume_pc = vcpu.pc + 4;
+        vcpu.resume_valid = 1;
+    }
+
+    // In trang thai vCPU
+    printk("\n[W6-VCPU] STATE CAPTURED\n");
+
+    printk("[W6-VCPU] Exit count = %ld\n",
+        vcpu.exit_count);
+
+    printk("[W6-VCPU] Current PC = 0x%lx\n",
+        vcpu.pc);
+
+    printk("[W6-VCPU] Resume PC = 0x%lx\n",
+        vcpu.resume_pc);
+
+    printk("[W6-VCPU] Guest SP = 0x%lx\n",
+        vcpu.gpr[VCPU_REG_SP]);
+
+    printk("[W6-VCPU] Guest a0 = %ld\n",
+        vcpu.gpr[VCPU_REG_A0]);
+
+    printk("[W6-VCPU] Valid GPR mask = 0x%lx\n",
+        vcpu.valid_gpr_mask);
+
+    printk("[W6-VCPU] Resume valid = %ld\n",
+        vcpu.resume_valid);
+
+    if(vcpu.resume_valid)
+    {
+        printk("[W6-VCPU] Resume PC prepared successfully\n");
+    }
 
     printk("[W5-VCPU] Snapshot captured\n");
     printk("[W5-VCPU] Guest PC = 0x%lx\n", vcpu.pc);

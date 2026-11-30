@@ -22,6 +22,10 @@ struct vcpu_state
     uint64 scause;
     uint64 stval;
     uint64 htval;
+    // Week 6 - Guest Resume
+    uint64 resume_pc;
+    uint64 exit_count;
+    uint64 resume_valid;
 };
 
 #define VCPU_REG_SP 2
