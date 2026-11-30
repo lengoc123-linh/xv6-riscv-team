@@ -157,3 +157,79 @@ gstage_check(struct guest *g)
 
     return 0;
 }
+
+// =============================================
+// WEEK 6 - GUEST MEMORY ACCESS
+// =============================================
+
+int
+gstage_guest_read(struct guest *g,
+                  uint64 gpa,
+                  void *dst,
+                  uint64 len)
+{
+    // Kiem tra tham so dau vao
+    if(g == 0 || (dst == 0 && len != 0))
+        return -1;
+
+    // Kiem tra dia chi GPA
+    if(gpa < g->gpa_base)
+        return -1;
+
+    uint64 offset = gpa - g->gpa_base;
+
+    // Kiem tra gioi han Guest RAM
+    if(offset > g->ram_size ||
+       len > g->ram_size - offset)
+        return -1;
+
+    char *out = (char *)dst;
+
+    // Doc du lieu theo tung trang
+    while(len > 0)
+    {
+        uint64 page_index = offset / PGSIZE;
+        uint64 page_offset = offset % PGSIZE;
+
+        if(page_index >= GUEST_RAM_PAGES ||
+           g->ram_pages[page_index] == 0)
+            return -1;
+
+        // Tim PTE tu G-stage Page Table
+        uint64 *pte = gstage_walk(gpa, 0);
+
+        if(pte == 0)
+            return -1;
+
+        // Kiem tra anh xa va quyen doc
+        uint64 required = GS_V | GS_R | GS_U;
+
+        if((*pte & required) != required)
+            return -1;
+
+        // Chuyen GPA sang HostPA
+        uint64 hpa = (*pte >> 10) << 12;
+
+        if(hpa != (uint64)g->ram_pages[page_index])
+            return -1;
+
+        // Tinh so byte co the doc trong trang
+        uint64 chunk = PGSIZE - page_offset;
+
+        if(chunk > len)
+            chunk = len;
+
+        // Sao chep du lieu tu Guest RAM
+        memmove(out,
+                (void *)(hpa + page_offset),
+                chunk);
+
+        out += chunk;
+        gpa += chunk;
+        offset += chunk;
+        len -= chunk;
+    }
+
+    return 0;
+}
+
