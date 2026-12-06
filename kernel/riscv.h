@@ -360,6 +360,33 @@ w_vscause(uint64 x)
                  : : "r"(x) : "memory");
 }
 
+// Ham cu - giu nguyen
+
+
+// =============================================
+// BAT DAU BO SUNG CODE MOI TAI DAY
+// =============================================
+
+// Virtual Supervisor Timer Compare
+static inline uint64
+r_vstimecmp(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x24d" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_vstimecmp(uint64 x)
+{
+    asm volatile("csrw 0x24d, %0"
+                 : : "r"(x) : "memory");
+}
+
+// =============================================
+// END WEEK 7 - VIRTUAL TIMER AND INTERRUPT CSR
+// =============================================
+
 // =============================================
 // END WEEK 7 - VIRTUAL TIMER AND INTERRUPT CSR
 // =============================================
