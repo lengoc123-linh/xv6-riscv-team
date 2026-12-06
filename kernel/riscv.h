@@ -122,6 +122,247 @@ w_hgatp(uint64 x)
                : "r"(x)
                : "memory");
 }
+// =============================================
+// WEEK 7 - VIRTUAL TIMER AND INTERRUPT CSR
+// =============================================
+
+// Virtual Interrupt Pending bits
+#define HVIP_VSSIP     (1UL << 2)
+#define HVIP_VSTIP     (1UL << 6)
+#define HVIP_VSEIP     (1UL << 10)
+
+// Virtual Timer Interrupt Enable and Delegation
+#define HIE_VSTIE      (1UL << 6)
+#define HIDELEG_VSTI   (1UL << 6)
+
+// Guest time counter access
+#define HCOUNTEREN_TM  (1UL << 1)
+
+// Interrupt identification
+#define SCAUSE_INTERRUPT (1UL << 63)
+#define SCAUSE_CODE_MASK (~SCAUSE_INTERRUPT)
+
+// Guest Supervisor Timer Interrupt
+#define VSIE_STIE      (1UL << 5)
+#define VSIP_STIP      (1UL << 5)
+
+// ---------------------------------------------
+// Hypervisor Virtual Interrupt Pending
+// ---------------------------------------------
+
+static inline uint64
+r_hvip(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x645" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_hvip(uint64 x)
+{
+    asm volatile("csrw 0x645, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Hypervisor Interrupt Pending
+// ---------------------------------------------
+
+static inline uint64
+r_hip(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x644" : "=r"(x));
+    return x;
+}
+
+// ---------------------------------------------
+// Hypervisor Interrupt Enable
+// ---------------------------------------------
+
+static inline uint64
+r_hie(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x604" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_hie(uint64 x)
+{
+    asm volatile("csrw 0x604, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Hypervisor Interrupt Delegation
+// ---------------------------------------------
+
+static inline uint64
+r_hideleg(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x603" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_hideleg(uint64 x)
+{
+    asm volatile("csrw 0x603, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Hypervisor Time Delta
+// ---------------------------------------------
+
+static inline uint64
+r_htimedelta(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x605" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_htimedelta(uint64 x)
+{
+    asm volatile("csrw 0x605, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Hypervisor Counter Enable
+// ---------------------------------------------
+
+static inline uint64
+r_hcounteren(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x606" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_hcounteren(uint64 x)
+{
+    asm volatile("csrw 0x606, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Virtual Supervisor Interrupt Enable
+// ---------------------------------------------
+
+static inline uint64
+r_vsie(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x204" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_vsie(uint64 x)
+{
+    asm volatile("csrw 0x204, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Virtual Supervisor Interrupt Pending
+// ---------------------------------------------
+
+static inline uint64
+r_vsip(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x244" : "=r"(x));
+    return x;
+}
+
+// ---------------------------------------------
+// Virtual Supervisor Status
+// ---------------------------------------------
+
+static inline uint64
+r_vsstatus(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x200" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_vsstatus(uint64 x)
+{
+    asm volatile("csrw 0x200, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Virtual Supervisor Trap Vector
+// ---------------------------------------------
+
+static inline uint64
+r_vstvec(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x205" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_vstvec(uint64 x)
+{
+    asm volatile("csrw 0x205, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Virtual Supervisor Exception PC
+// ---------------------------------------------
+
+static inline uint64
+r_vsepc(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x241" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_vsepc(uint64 x)
+{
+    asm volatile("csrw 0x241, %0"
+                 : : "r"(x) : "memory");
+}
+
+// ---------------------------------------------
+// Virtual Supervisor Trap Cause
+// ---------------------------------------------
+
+static inline uint64
+r_vscause(void)
+{
+    uint64 x;
+    asm volatile("csrr %0, 0x242" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_vscause(uint64 x)
+{
+    asm volatile("csrw 0x242, %0"
+                 : : "r"(x) : "memory");
+}
+
+// =============================================
+// END WEEK 7 - VIRTUAL TIMER AND INTERRUPT CSR
+// =============================================
 
 static inline void
 w_sip(uint64 x)

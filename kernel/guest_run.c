@@ -235,13 +235,267 @@ guest_memory_test(struct guest *g)
 
     return -1;
 }
+// =============================================
+// WEEK 7 - VIRTUAL TIMER CSR TEST
+// =============================================
 
+static int
+virtual_timer_csr_test(void)
+{
+    int pass = 0;
+
+    // Luu trang thai ngat cua Host
+    uint64 old_sstatus = r_sstatus();
+
+    // Tam tat ngat HS-mode
+    w_sstatus(old_sstatus & ~TEST_SIE);
+
+    // Luu gia tri CSR ban dau
+    uint64 old_hvip = r_hvip();
+    uint64 old_hie = r_hie();
+    uint64 old_hideleg = r_hideleg();
+    uint64 old_htimedelta = r_htimedelta();
+    uint64 old_hcounteren = r_hcounteren();
+
+    printk("\n[W7-CSR] START VIRTUAL TIMER CSR TEST\n");
+
+    // =========================================
+    // TEST 1: HVIP - Set and Clear VSTIP
+    // =========================================
+
+    w_hvip(old_hvip | HVIP_VSTIP);
+
+    uint64 hvip_set = r_hvip();
+
+    w_hvip(old_hvip & ~HVIP_VSTIP);
+
+    uint64 hvip_clear = r_hvip();
+
+    printk("[W7-CSR] HVIP set   = 0x%lx\n",
+           hvip_set);
+
+    printk("[W7-CSR] HVIP clear = 0x%lx\n",
+           hvip_clear);
+
+    if((hvip_set & HVIP_VSTIP) &&
+       !(hvip_clear & HVIP_VSTIP))
+    {
+        printk("[W7-CSR] Test 1: HVIP PASS\n");
+        pass++;
+    }
+    else
+    {
+        printk("[W7-CSR] Test 1: HVIP FAIL\n");
+    }
+
+    // =========================================
+    // TEST 2: HIP - Observe pending interrupt
+    // =========================================
+
+    w_hvip(old_hvip | HVIP_VSTIP);
+
+    uint64 hip_value = r_hip();
+
+    printk("[W7-CSR] HIP = 0x%lx\n", hip_value);
+
+    if(hip_value & HVIP_VSTIP)
+    {
+        printk("[W7-CSR] Test 2: HIP PASS\n");
+        pass++;
+    }
+    else
+    {
+        printk("[W7-CSR] Test 2: HIP FAIL\n");
+    }
+
+    w_hvip(old_hvip & ~HVIP_VSTIP);
+
+    // =========================================
+    // TEST 3: HIE - Virtual timer interrupt enable
+    // =========================================
+
+    w_hie(old_hie | HIE_VSTIE);
+
+    uint64 hie_set = r_hie();
+
+    w_hie(old_hie & ~HIE_VSTIE);
+
+    uint64 hie_clear = r_hie();
+
+    printk("[W7-CSR] HIE set   = 0x%lx\n",
+           hie_set);
+
+    printk("[W7-CSR] HIE clear = 0x%lx\n",
+           hie_clear);
+
+    if((hie_set & HIE_VSTIE) &&
+       !(hie_clear & HIE_VSTIE))
+    {
+        printk("[W7-CSR] Test 3: HIE PASS\n");
+        pass++;
+    }
+    else
+    {
+        printk("[W7-CSR] Test 3: HIE FAIL\n");
+    }
+
+    // =========================================
+    // TEST 4: HIDELEG - Interrupt delegation
+    // =========================================
+
+    w_hideleg(old_hideleg | HIDELEG_VSTI);
+
+    uint64 hideleg_set = r_hideleg();
+
+    // Kiem tra trang thai ngat o VSIP
+    w_hvip(old_hvip | HVIP_VSTIP);
+
+    uint64 vsip_value = r_vsip();
+
+    w_hvip(old_hvip & ~HVIP_VSTIP);
+
+    w_hideleg(old_hideleg & ~HIDELEG_VSTI);
+
+    uint64 hideleg_clear = r_hideleg();
+
+    printk("[W7-CSR] HIDELEG set   = 0x%lx\n",
+           hideleg_set);
+
+    printk("[W7-CSR] HIDELEG clear = 0x%lx\n",
+           hideleg_clear);
+
+    printk("[W7-CSR] VSIP = 0x%lx\n",
+           vsip_value);
+
+    if((hideleg_set & HIDELEG_VSTI) &&
+       !(hideleg_clear & HIDELEG_VSTI) &&
+       (vsip_value & VSIP_STIP))
+    {
+        printk("[W7-CSR] Test 4: HIDELEG + VSIP PASS\n");
+        pass++;
+    }
+    else
+    {
+        printk("[W7-CSR] Test 4: HIDELEG + VSIP FAIL\n");
+    }
+
+    // =========================================
+    // TEST 5: HTIMEDELTA - Virtual time offset
+    // =========================================
+
+    uint64 expected_delta = 0x1000UL;
+
+    w_htimedelta(expected_delta);
+
+    uint64 delta_value = r_htimedelta();
+
+    printk("[W7-CSR] HTIMEDELTA = 0x%lx\n",
+           delta_value);
+
+    if(delta_value == expected_delta)
+    {
+        printk("[W7-CSR] Test 5: HTIMEDELTA PASS\n");
+        pass++;
+    }
+    else
+    {
+        printk("[W7-CSR] Test 5: HTIMEDELTA FAIL\n");
+    }
+
+    // Khoi phuc time offset ngay sau bai test
+    w_htimedelta(old_htimedelta);
+
+    // =========================================
+    // TEST 6: HCOUNTEREN - Guest time access
+    // =========================================
+
+    w_hcounteren(old_hcounteren | HCOUNTEREN_TM);
+
+    uint64 counteren_set = r_hcounteren();
+
+    w_hcounteren(old_hcounteren & ~HCOUNTEREN_TM);
+
+    uint64 counteren_clear = r_hcounteren();
+
+    printk("[W7-CSR] HCOUNTEREN set   = 0x%lx\n",
+           counteren_set);
+
+    printk("[W7-CSR] HCOUNTEREN clear = 0x%lx\n",
+           counteren_clear);
+
+    if((counteren_set & HCOUNTEREN_TM) &&
+       !(counteren_clear & HCOUNTEREN_TM))
+    {
+        printk("[W7-CSR] Test 6: HCOUNTEREN PASS\n");
+        pass++;
+    }
+    else
+    {
+        printk("[W7-CSR] Test 6: HCOUNTEREN FAIL\n");
+    }
+
+    // =========================================
+    // TEST 7: Restore original CSR state
+    // =========================================
+
+    w_hvip(old_hvip);
+    w_hideleg(old_hideleg);
+    w_hie(old_hie);
+    w_htimedelta(old_htimedelta);
+    w_hcounteren(old_hcounteren);
+
+    if(r_hvip() == old_hvip &&
+       r_hie() == old_hie &&
+       r_hideleg() == old_hideleg &&
+       r_htimedelta() == old_htimedelta &&
+       r_hcounteren() == old_hcounteren)
+    {
+        printk("[W7-CSR] Test 7: CSR RESTORE PASS\n");
+        pass++;
+    }
+    else
+    {
+        printk("[W7-CSR] Test 7: CSR RESTORE FAIL\n");
+    }
+
+    // Khoi phuc trang thai ngat Host
+    w_sstatus(old_sstatus);
+
+    // =========================================
+    // FINAL RESULT
+    // =========================================
+
+    printk("[W7-CSR] Result: %d/7 tests passed\n",
+           pass);
+
+    if(pass == 7)
+    {
+        printk("[W7-CSR] ALL VIRTUAL TIMER CSR TESTS PASSED\n");
+
+        return 0;
+    }
+
+    printk("[W7-CSR] VIRTUAL TIMER CSR TEST FAILED\n");
+
+    return -1;
+}
 int
 guest_run(struct guest *g)
 {
     if(g == 0 || g->ram_pages[0] == 0)
         return -1;
+    // =========================================
+    // WEEK 7 - VIRTUAL TIMER CSR TEST
+    // =========================================
 
+    if(virtual_timer_csr_test() < 0)
+    {
+        printk("[W7-CSR] CSR TEST FAILED\n");
+        return -1;
+    }
+
+    // Cac noi dung tuan 6 giu nguyen ben duoi
+    
     // Kich thuoc chuong trinh Guest
     uint64 code_size =
         (uint64)guest_payload_end -
