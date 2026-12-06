@@ -86,6 +86,25 @@ guest_payload_start:
 
     // Expected result = 0
     bnez a0, guest_fail
+        // =====================================
+    // WEEK 7 - WAIT FOR TIMER INTERRUPT
+    // =====================================
+
+    rdtime t0
+    li t2, 2000000
+
+guest_timer_wait:
+
+    rdtime t1
+    sub t1, t1, t0
+
+    bltu t1, t2, guest_timer_wait
+
+    // Check virtual timer state
+    li a7, 5
+    ecall
+
+    bnez a0, guest_fail
     li a7, 3
     li a0, 0
     ecall

@@ -20,6 +20,7 @@
 #define HCALL_EXIT       3
 // WEEK 7 - Virtual Timer Hypercall
 #define HCALL_SET_TIMER  4
+#define HCALL_TIMER_STATUS 5
 #define TIMER_MAX_DELAY  1000000000UL
 #define HCALL_MAX_LEN    64
 #define HCALL_MAX_EXITS  64
@@ -530,6 +531,88 @@ guest_timer_set(struct vcpu_state *vcpu,
 
     return 0;
 }
+// =============================================
+// WEEK 7 - VIRTUAL INTERRUPT INJECTION
+// =============================================
+
+static int
+guest_timer_expire(struct vcpu_state *vcpu)
+{
+    uint64 now = r_time();
+
+    if(!vcpu->timer_armed ||
+       now < vcpu->timer_deadline)
+        return -1;
+
+    vcpu->timer_armed = 0;
+
+    uint64 old_sstatus = r_sstatus();
+
+    w_sstatus(old_sstatus & ~TEST_SIE);
+
+    uint64 old_hvip = r_hvip();
+    uint64 old_hideleg = r_hideleg();
+
+    // Delegate Virtual Supervisor Timer Interrupt
+    w_hideleg(old_hideleg | HIDELEG_VSTI);
+
+    // Inject virtual timer interrupt
+    w_hvip(old_hvip | HVIP_VSTIP);
+
+    uint64 hvip_value = r_hvip();
+    uint64 hip_value = r_hip();
+    uint64 vsip_value = r_vsip();
+
+    int ok =
+        (r_hideleg() & HIDELEG_VSTI) &&
+        (hvip_value & HVIP_VSTIP) &&
+        (hip_value & HVIP_VSTIP) &&
+        (vsip_value & VSIP_STIP);
+
+    // Restore CSR state
+    // Guest Trap Handler will be added in Figure 6
+    w_hvip(old_hvip);
+    w_hideleg(old_hideleg);
+    w_sstatus(old_sstatus);
+
+    printk("\n[W7-TIMER] TIMER EXPIRED\n");
+
+    printk("[W7-TIMER] Current time = %ld\n",
+           now);
+
+    printk("[W7-TIMER] Deadline = %ld\n",
+           vcpu->timer_deadline);
+
+    printk("[W7-INJECT] HVIP = 0x%lx\n",
+           hvip_value);
+
+    printk("[W7-INJECT] HIP = 0x%lx\n",
+           hip_value);
+
+    printk("[W7-INJECT] VSIP = 0x%lx\n",
+           vsip_value);
+
+    if(!ok)
+    {
+        printk("[W7-INJECT] TEST FAIL\n");
+        return -1;
+    }
+
+    vcpu->timer_pending = 1;
+    vcpu->timer_count++;
+
+    printk("[W7-INJECT] VSTIP asserted\n");
+
+    printk("[W7-INJECT] Timer pending = %ld\n",
+           vcpu->timer_pending);
+
+    printk("[W7-INJECT] Timer count = %ld\n",
+           vcpu->timer_count);
+
+    printk("[W7-INJECT] TEST PASS\n");
+
+    return 0;
+}
 int
 guest_run(struct guest *g)
 {
@@ -620,7 +703,18 @@ guest_run(struct guest *g)
     // Tam tat cac ngat HS trong bai test
     w_sie(0);
     w_sstatus(old_sstatus & ~TEST_SIE);
+    // =============================================
+    // WEEK 7 - HOST TIMER CONTEXT
+    // =============================================
 
+    uint64 old_stimecmp = r_stimecmp();
+    uint64 old_hcounteren = r_hcounteren();
+
+    int use_guest_timer =
+        vcpu.timer_armed != 0;
+
+    // Allow Guest to read time counter
+    w_hcounteren(old_hcounteren | HCOUNTEREN_TM);
     // Khong delegate VS-ECALL vao Guest
     write_hedeleg(old_hedeleg & ~(1ULL << 10));
 
@@ -644,11 +738,31 @@ guest_run(struct guest *g)
     // WEEK 6 - Guest Entry / Guest Resume
     printk("[W6-RESUME] Enter Guest at PC = 0x%lx\n",
         next_pc);
+    // =============================================
+    // WEEK 7 - PROGRAM HOST TIMER
+    // =============================================
 
+    if(use_guest_timer)
+    {
+        printk("[W7-TIMER] Programming stimecmp = %ld\n",
+            vcpu.timer_deadline);
+
+        w_stimecmp(vcpu.timer_deadline);
+
+        // Enable Supervisor Timer Interrupt
+        w_sie(SIE_STIE);
+    }
     guest_enter(next_pc,
                 info.gpr[VCPU_REG_SP],
                 &info);
+    w_sie(0);
 
+    if(use_guest_timer)
+    {
+        w_stimecmp(old_stimecmp);
+    }
+
+    w_hcounteren(old_hcounteren);
     // Da quay ve HS-mode
     // Khoi phuc cac CSR da thay doi
     w_stvec(old_stvec);
@@ -785,7 +899,42 @@ guest_run(struct guest *g)
 
     printk("[W7-TRAP] Resume valid = %ld\n",
         vcpu.resume_valid);
+    // =============================================
+// WEEK 7 - HANDLE HOST TIMER INTERRUPT
+    // =============================================
 
+    if(is_interrupt && cause_code == 5)
+    {
+        printk("\n[W7-TIMER] HOST TIMER INTERRUPT\n");
+
+        printk("[W7-TIMER] scause = 0x%lx\n",
+            vcpu.scause);
+
+        if(!vcpu.resume_valid ||
+        !use_guest_timer ||
+        vcpu.exit_count >= HCALL_MAX_EXITS)
+        {
+            printk("[W7-TIMER] Unexpected timer trap\n");
+            return -1;
+        }
+
+        // Ignore an early or stale timer interrupt
+        if(r_time() >= vcpu.timer_deadline)
+        {
+            if(guest_timer_expire(&vcpu) < 0)
+                return -1;
+        }
+
+        // Keep the interrupted Guest PC unchanged
+        next_pc = vcpu.resume_pc;
+
+        printk("[W7-TIMER] Resume PC = 0x%lx\n",
+            next_pc);
+
+        printk("[W7-TIMER] Returning to Guest\n");
+
+        goto guest_enter_again;
+    }
     // In trang thai vCPU
     printk("\n[W6-VCPU] STATE CAPTURED\n");
 
@@ -942,7 +1091,34 @@ guest_run(struct guest *g)
             // =============================================
             // WEEK 7 - SERVICE 4: SET VIRTUAL TIMER
             // =============================================
+            // =============================================
+            // WEEK 7 - TIMER STATUS HYPERCALL
+            // =============================================
 
+            case HCALL_TIMER_STATUS:
+            {
+                printk("[W7-HCALL] TIMER_STATUS\n");
+
+                printk("[W7-TIMER] Timer count = %ld\n",
+                    vcpu.timer_count);
+
+                if(vcpu.timer_count == 1 &&
+                vcpu.timer_pending &&
+                !vcpu.timer_armed)
+                {
+                    result = 0;
+
+                    printk("[W7-TIMER] TIMER EXPIRATION PASS\n");
+                }
+                else
+                {
+                    result = -1;
+
+                    printk("[W7-TIMER] TIMER EXPIRATION FAIL\n");
+                }
+
+                break;
+            }
             case HCALL_SET_TIMER:
             {
                 printk("[W7-HCALL] SET_TIMER\n");
