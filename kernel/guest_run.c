@@ -18,7 +18,9 @@
 #define HCALL_PUTCHAR    1
 #define HCALL_WRITE      2
 #define HCALL_EXIT       3
-
+// WEEK 7 - Virtual Timer Hypercall
+#define HCALL_SET_TIMER  4
+#define TIMER_MAX_DELAY  1000000000UL
 #define HCALL_MAX_LEN    64
 #define HCALL_MAX_EXITS  64
 // Thu tu cac truong phai trung voi guest_enter.S
@@ -479,6 +481,55 @@ virtual_timer_csr_test(void)
 
     return -1;
 }
+// =============================================
+// WEEK 7 - VIRTUAL TIMER MANAGEMENT
+// =============================================
+
+static int
+guest_timer_set(struct vcpu_state *vcpu,
+                uint64 delay)
+{
+    if(delay == 0 || delay > TIMER_MAX_DELAY)
+    {
+        printk("[W7-TIMER] Invalid timer delay\n");
+        return -1;
+    }
+
+    // Doc thoi gian hien tai cua Host
+    uint64 now = r_time();
+
+    // Kiem tra tran so
+    if(delay > (~0UL - now))
+    {
+        printk("[W7-TIMER] Deadline overflow\n");
+        return -1;
+    }
+
+    // Tinh thoi diem timer het han
+    vcpu->timer_deadline = now + delay;
+
+    // Cap nhat trang thai Virtual Timer
+    vcpu->timer_armed = 1;
+    vcpu->timer_pending = 0;
+
+    printk("\n[W7-TIMER] SET_TIMER request\n");
+
+    printk("[W7-TIMER] Current time = %ld\n",
+           now);
+
+    printk("[W7-TIMER] Timer delay = %ld\n",
+           delay);
+
+    printk("[W7-TIMER] Deadline = %ld\n",
+           vcpu->timer_deadline);
+
+    printk("[W7-TIMER] Timer armed = %ld\n",
+           vcpu->timer_armed);
+
+    printk("[W7-TIMER] Timer configured successfully\n");
+
+    return 0;
+}
 int
 guest_run(struct guest *g)
 {
@@ -495,7 +546,7 @@ guest_run(struct guest *g)
     }
 
     // Cac noi dung tuan 6 giu nguyen ben duoi
-    
+
     // Kich thuoc chuong trinh Guest
     uint64 code_size =
         (uint64)guest_payload_end -
@@ -659,15 +710,81 @@ guest_run(struct guest *g)
     vcpu.resume_valid = 0;
 
     // Chuan bi dia chi Resume cho VS-ECALL
-    if(vcpu.scause == 10 &&
-    (vcpu.hstatus & TEST_SPV) &&
-    vcpu.pc >= g->gpa_base &&
-    vcpu.pc - g->gpa_base < code_size &&
-    code_size - (vcpu.pc - g->gpa_base) > 4)
+    // =============================================
+    // WEEK 7 - EXCEPTION AND INTERRUPT CLASSIFICATION
+    // =============================================
+
+    uint64 is_interrupt =
+        vcpu.scause & SCAUSE_INTERRUPT;
+
+    uint64 cause_code =
+        vcpu.scause & SCAUSE_CODE_MASK;
+
+    int valid_guest_pc =
+        (vcpu.hstatus & TEST_SPV) &&
+        vcpu.pc >= g->gpa_base &&
+        vcpu.pc - g->gpa_base < code_size;
+
+    if(is_interrupt)
     {
-        vcpu.resume_pc = vcpu.pc + 4;
-        vcpu.resume_valid = 1;
+        printk("\n[W7-TRAP] Type: INTERRUPT\n");
+        printk("[W7-TRAP] Cause code = %ld\n",
+            cause_code);
+
+        // Host Supervisor Timer Interrupt
+        if(cause_code == 5 && valid_guest_pc)
+        {
+            // Khong tang PC khi xu ly ngat
+            vcpu.resume_pc = vcpu.pc;
+            vcpu.resume_valid = 1;
+
+            printk("[W7-TRAP] Supervisor Timer Interrupt\n");
+            printk("[W7-TRAP] Resume PC unchanged\n");
+        }
+        else
+        {
+            printk("[W7-TRAP] Unsupported interrupt\n");
+        }
     }
+    else
+    {
+        printk("\n[W7-TRAP] Type: EXCEPTION\n");
+        printk("[W7-TRAP] Cause code = %ld\n",
+            cause_code);
+
+        // Environment Call from VS-mode
+        if(cause_code == 10 &&
+        valid_guest_pc &&
+        code_size - (vcpu.pc - g->gpa_base) > 4)
+        {
+            vcpu.resume_pc = vcpu.pc + 4;
+            vcpu.resume_valid = 1;
+
+            printk("[W7-TRAP] VS-ECALL detected\n");
+            printk("[W7-TRAP] Resume PC = PC + 4\n");
+        }
+        else if(cause_code == 20)
+        {
+            printk("[W7-TRAP] Instruction guest-page fault\n");
+        }
+        else if(cause_code == 21)
+        {
+            printk("[W7-TRAP] Load guest-page fault\n");
+        }
+        else if(cause_code == 23)
+        {
+            printk("[W7-TRAP] Store guest-page fault\n");
+        }
+    }
+
+    printk("[W7-TRAP] Current PC = 0x%lx\n",
+        vcpu.pc);
+
+    printk("[W7-TRAP] Resume PC = 0x%lx\n",
+        vcpu.resume_pc);
+
+    printk("[W7-TRAP] Resume valid = %ld\n",
+        vcpu.resume_valid);
 
     // In trang thai vCPU
     printk("\n[W6-VCPU] STATE CAPTURED\n");
@@ -822,7 +939,28 @@ guest_run(struct guest *g)
 
                 break;
             }
+            // =============================================
+            // WEEK 7 - SERVICE 4: SET VIRTUAL TIMER
+            // =============================================
 
+            case HCALL_SET_TIMER:
+            {
+                printk("[W7-HCALL] SET_TIMER\n");
+
+                // a0: Timer delay (time counter ticks)
+                result = guest_timer_set(&vcpu, arg0);
+
+                if(result == 0)
+                {
+                    printk("[W7-HCALL] SET_TIMER PASS\n");
+                }
+                else
+                {
+                    printk("[W7-HCALL] SET_TIMER rejected\n");
+                }
+
+                break;
+            }
             // SERVICE 3: Ket thuc Guest
             case HCALL_EXIT:
 

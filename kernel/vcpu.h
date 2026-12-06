@@ -26,6 +26,14 @@ struct vcpu_state
     uint64 resume_pc;
     uint64 exit_count;
     uint64 resume_valid;
+    // =============================================
+    // WEEK 7 - VIRTUAL TIMER STATE
+    // =============================================
+
+    uint64 timer_deadline;
+    uint64 timer_armed;
+    uint64 timer_pending;
+    uint64 timer_count;
 };
 
 #define VCPU_REG_SP 2

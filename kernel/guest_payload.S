@@ -66,7 +66,26 @@ guest_payload_start:
     // =====================================
     // TEST 5: HCALL_EXIT
     // =====================================
+        // =====================================
+    // WEEK 7 - TEST VIRTUAL TIMER HYPERCALL
+    // =====================================
 
+    // Test 1: Invalid timer delay
+    li a7, 4
+    li a0, 0
+    ecall
+
+    // Expected result = -1
+    li t0, -1
+    bne a0, t0, guest_fail
+
+    // Test 2: Valid timer delay
+    li a7, 4
+    li a0, 1000000
+    ecall
+
+    // Expected result = 0
+    bnez a0, guest_fail
     li a7, 3
     li a0, 0
     ecall
