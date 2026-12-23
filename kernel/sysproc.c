@@ -6,7 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
-
+#include "guest.h"
 uint64
 sys_exit(void)
 {
@@ -31,6 +31,11 @@ sys_hello(void)
   printk("kernel: hello() called by pid %d (running in kernel)\n", p->pid);
 
   return 0;
+}
+uint64
+sys_vmrun(void)
+{
+    return guest_launch();
 }
 uint64
 sys_fork(void)

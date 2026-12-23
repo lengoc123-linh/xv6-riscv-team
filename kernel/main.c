@@ -7,12 +7,13 @@
 #include "gstage.h"
 volatile static int started = 0;
 static struct guest demo_guest ;
+static int guest_busy = 0;
 // start() jumps here in supervisor mode on all CPUs.
 void
 main()
 {
   if (cpuid() == 0) {
-    consoleinit();
+    consoleinit(); 
     printkinit();
     printk("\n[H-TEST] Starting H-extension CSR test\n");
 
@@ -106,13 +107,7 @@ main()
     trapinithart();
 
     // THUC HANH 6: CHAY GUEST VS-MODE
-    printk("\n[W4-VS] Starting VS-mode test\n");
-
-    if(guest_run(&demo_guest) < 0){
-        panic("[W4-VS] Guest test failed");
-    }
-
-    printk("[W4-VS] Returned to Host successfully\n");
+    printk("[VM] Guest ready. Use vmrun from shell.\n");
 
     procinit();         // process table
     trapinit();         // trap vectors
@@ -137,4 +132,27 @@ main()
   }
 
   scheduler();
+}
+int guest_launch(void)
+{
+    if(__atomic_exchange_n(&guest_busy, 1,
+                           __ATOMIC_ACQUIRE))
+    {
+        return -2;
+    }
+
+    push_off();
+
+    printk("[VM] Starting Guest\n");
+
+    int ret = guest_run(&demo_guest);
+
+    printk("[VM] Guest returned to Host\n");
+
+    __atomic_store_n(&guest_busy, 0,
+                     __ATOMIC_RELEASE);
+
+    pop_off();
+
+    return ret;
 }

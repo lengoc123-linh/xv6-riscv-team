@@ -32,6 +32,67 @@ guest_payload_start:
 
     li t0, 17
     bne a0, t0, guest_fail
+    // =====================================
+    // WEEK 8 - SBI CONSOLE WRITE BYTE
+    // =====================================
+
+    li a7, 0x4442434E
+    li a6, 2
+
+    li a0, 83
+
+    ecall
+
+    bnez a0, guest_fail
+
+
+    // =====================================
+    // WEEK 8 - SBI CONSOLE WRITE
+    // =====================================
+
+    li a7, 0x4442434E
+    li a6, 0
+
+    li a0, 17
+    lla a1, guest_message
+    li a2, 0
+
+    ecall
+
+    bnez a0, guest_fail
+
+    li t0, 17
+    bne a1, t0, guest_fail
+
+
+    // =====================================
+    // WEEK 8 - UNSUPPORTED SBI FUNCTION
+    // =====================================
+
+    li a7, 0x4442434E
+    li a6, 99
+
+    ecall
+
+    li t0, -2
+    bne a0, t0, guest_fail
+
+
+    // =====================================
+    // WEEK 8 - INVALID SBI MEMORY
+    // =====================================
+
+    li a7, 0x4442434E
+    li a6, 0
+
+    li a0, 1
+    li a1, 0x40004000
+    li a2, 0
+
+    ecall
+
+    li t0, -3
+    bne a0, t0, guest_fail
 
     // =====================================
     // TEST 3: INVALID GUEST MEMORY
@@ -90,11 +151,20 @@ guest_payload_start:
     bne a0, t0, guest_fail
 
     // =====================================
-    // TEST 6: SET VIRTUAL TIMER
+    // TEST 6: SBI SET_TIMER
     // =====================================
 
-    li a7, 4
-    li a0, 1000000
+    // Doc thoi gian hien tai
+    rdtime a0
+
+    // Tinh deadline tuyet doi
+    li t0, 1000000
+    add a0, a0, t0
+
+    // Goi SBI TIME
+    li a7, 0x54494D45
+    li a6, 0
+
     ecall
 
     bnez a0, guest_fail
@@ -141,7 +211,48 @@ guest_timer_wait:
     ecall
 
     bnez a0, guest_fail
+    // =====================================
+    // WEEK 8 - SBI DISABLE TIMER
+    // =====================================
 
+    li a7, 0x54494D45
+    li a6, 0
+
+    li a0, -1
+
+    ecall
+
+    bnez a0, guest_fail
+    // =====================================
+    // WEEK 8 - TRAPPED MMIO UART
+    // =====================================
+
+    // UART Base Address
+    li t0, 0x10000000
+
+    // Read UART Line Status Register
+    lbu t1, 5(t0)
+
+    // Check UART ready
+    andi t1, t1, 0x20
+
+    beqz t1, guest_fail
+
+    // Write ASCII U to UART
+    li t1, 85
+    sb t1, 0(t0)
+    // =====================================
+    // WEEK 8 - MEMORY ISOLATION TEST
+    // =====================================
+
+    #if 0
+        li t0, 0x40004000
+
+        ld t1, 0(t0)
+
+
+        j guest_fail
+    #endif
     // =====================================
     // TEST 8: GUEST EXIT SUCCESS
     // =====================================

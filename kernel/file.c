@@ -163,7 +163,6 @@ filewrite(struct file *f, uint64 addr, int n)
         f->off += r;
       iunlock(f->ip);
       end_op();
-
       if (r != n1) {
         // error from writei
         break;

@@ -32,7 +32,28 @@
 #define TIMER_MAX_DELAY 1000000000UL
 #define HCALL_MAX_LEN   64
 #define HCALL_MAX_EXITS 64
+#define GUEST_UART_BASE 0x10000000UL
+#define GUEST_UART_SIZE 8UL
 
+#define UART_THR 0
+#define UART_LSR 5
+// =====================================
+// WEEK 8 - SBI EMULATION
+// =====================================
+
+#define SBI_EXT_TIME 0x54494D45UL
+#define SBI_EXT_DBCN 0x4442434EUL
+
+#define SBI_TIME_SET_TIMER 0
+
+#define SBI_DBCN_WRITE      0
+#define SBI_DBCN_WRITE_BYTE 2
+
+#define SBI_SUCCESS            0
+#define SBI_ERR_FAILED        -1
+#define SBI_ERR_NOT_SUPPORTED -2
+#define SBI_ERR_INVALID_PARAM -3
+#define UART_LSR_READY 0x60
 struct vmexit_info {
     uint64 scause;
     uint64 sepc;
@@ -658,10 +679,146 @@ guest_timer_expire(struct vcpu_state *vcpu)
 // =============================================
 // MAIN GUEST EXECUTION
 // =============================================
+static int guest_uart_mmio(struct guest *g,
+                           struct vmexit_info *info,
+                           uint64 code_size);
+static int
+guest_sbi_handle(struct guest *g,
+                 struct vcpu_state *vcpu,
+                 struct vmexit_info *info)
+{
+    // Kiem tra VS-mode ECALL
 
+    if(info->scause != 10 ||
+       !(info->hstatus & TEST_SPV))
+        return 0;
+
+    // Lay Extension ID va Function ID
+
+    uint64 eid = info->gpr[17];
+    uint64 fid = info->gpr[16];
+
+    // Chi xu ly cac SBI extension ho tro
+
+    if(eid != SBI_EXT_TIME &&
+       eid != SBI_EXT_DBCN)
+        return 0;
+
+    // Lay tham so
+
+    uint64 arg0 = info->gpr[10];
+    uint64 arg1 = info->gpr[11];
+    uint64 arg2 = info->gpr[12];
+
+    int error = SBI_ERR_NOT_SUPPORTED;
+    uint64 value = 0;
+
+    printk("[W8-SBI] EID = 0x%lx FID = %ld\n",
+           eid, fid);
+
+    // =====================================
+    // SBI TIME
+    // =====================================
+
+    if(eid == SBI_EXT_TIME)
+    {
+        if(fid == SBI_TIME_SET_TIMER)
+        {
+            vcpu->timer_deadline = arg0;
+            vcpu->timer_pending = 0;
+
+            if(arg0 == ~0UL)
+                vcpu->timer_armed = 0;
+            else
+                vcpu->timer_armed = 1;
+
+            error = SBI_SUCCESS;
+
+            printk("[W8-SBI] TIME SET_TIMER\n");
+
+            printk("[W8-SBI] Deadline = %ld\n",
+                   vcpu->timer_deadline);
+
+            printk("[W8-SBI] Timer armed = %ld\n",
+                   vcpu->timer_armed);
+        }
+    }
+
+    // =====================================
+    // SBI DEBUG CONSOLE
+    // =====================================
+
+    else if(eid == SBI_EXT_DBCN)
+    {
+        // FID 2: Write one byte
+
+        if(fid == SBI_DBCN_WRITE_BYTE)
+        {
+            uchar ch = arg0 & 0xff;
+
+            printk("[GUEST-SBI] %c\n", ch);
+
+            error = SBI_SUCCESS;
+        }
+
+        // FID 0: Write multiple bytes
+
+        else if(fid == SBI_DBCN_WRITE)
+        {
+            char buffer[HCALL_MAX_LEN];
+
+            uint64 len = arg0;
+            uint64 gpa = arg1;
+
+            error = SBI_ERR_INVALID_PARAM;
+
+            if(arg2 == 0 && gpa >= g->gpa_base)
+            {
+                uint64 off = gpa - g->gpa_base;
+
+                if(off <= g->ram_size &&
+                   len <= g->ram_size - off)
+                {
+                    uint64 n = len;
+
+                    if(n > sizeof(buffer))
+                        n = sizeof(buffer);
+
+                    if(gstage_guest_read(
+                        g, gpa, buffer, n) == 0)
+                    {
+                        printk("[GUEST-SBI] ");
+
+                        for(uint64 i = 0; i < n; i++)
+                        {
+                            printk("%c",
+                                   (int)(uchar)buffer[i]);
+                        }
+
+                        printk("\n");
+
+                        error = SBI_SUCCESS;
+                        value = n;
+                    }
+                }
+            }
+        }
+    }
+
+    // Tra ket qua SBI ve Guest
+
+    info->gpr[10] = (uint64)error;
+    info->gpr[11] = value;
+
+    printk("[W8-SBI] Error = %d\n", error);
+    printk("[W8-SBI] Value = %ld\n", value);
+
+    return 1;
+}
 int
 guest_run(struct guest *g)
 {
+
     if(g == 0 ||
        g->ram_pages[0] == 0)
         return -1;
@@ -784,7 +941,9 @@ guest_enter_again:
 
     uint64 old_stimecmp = r_stimecmp();
     uint64 old_hcounteren = r_hcounteren();
+    uint64 old_htimedelta = r_htimedelta();
 
+    w_htimedelta(0);
     int use_guest_timer =
         vcpu.timer_armed != 0;
 
@@ -923,7 +1082,7 @@ guest_enter_again:
     }
 
     w_hcounteren(old_hcounteren);
-
+    w_htimedelta(old_htimedelta);
     // =============================================
     // WEEK 7 - RESTORE HOST INTERRUPT CONTEXT
     // =============================================
@@ -1173,7 +1332,36 @@ guest_enter_again:
 
     printk("[W5-VCPU] hstatus = 0x%lx\n",
            vcpu.hstatus);
+    // =============================================
+    // WEEK 8 - TRAPPED MMIO UART
+    // =============================================
 
+    int mmio_result =
+        guest_uart_mmio(g, &info, code_size);
+
+    if(mmio_result < 0)
+    {
+        printk("[W8-MMIO] TEST FAIL\n");
+        return -1;
+    }
+
+    if(mmio_result == 1)
+    {
+        if(vcpu.exit_count >= HCALL_MAX_EXITS)
+            return -1;
+
+        vcpu.resume_pc = info.sepc + 4;
+        vcpu.resume_valid = 1;
+
+        next_pc = vcpu.resume_pc;
+
+        printk("[W8-MMIO] Resume PC = 0x%lx\n",
+            next_pc);
+
+        printk("[W8-MMIO] Returning to Guest\n");
+
+        goto guest_enter_again;
+    }
     // =============================================
     // WEEK 5 - GUEST MEMORY ISOLATION
     // =============================================
@@ -1214,7 +1402,29 @@ guest_enter_again:
 
         return -1;
     }
+    // =============================================
+    // WEEK 8 - SBI DISPATCHER
+    // =============================================
 
+    int sbi_handled =
+        guest_sbi_handle(g, &vcpu, &info);
+
+    if(sbi_handled)
+    {
+        if(!vcpu.resume_valid ||
+        vcpu.exit_count >= HCALL_MAX_EXITS)
+        {
+            printk("[W8-SBI] Cannot resume Guest\n");
+            return -1;
+        }
+
+        next_pc = vcpu.resume_pc;
+
+        printk("[W8-SBI] Resume PC = 0x%lx\n",
+            next_pc);
+
+        goto guest_enter_again;
+    }
     // =============================================
     // WEEK 6 - GUEST HYPERCALL DISPATCHER
     // =============================================
@@ -1538,6 +1748,133 @@ guest_enter_again:
     }
 
     printk("[W6-RESUME] TEST FAIL\n");
+
+    return -1;
+}
+static int
+guest_uart_mmio(struct guest *g,
+                struct vmexit_info *info,
+                uint64 code_size)
+{
+    // 1. Kiem tra loai Guest-page Fault
+
+    if(info->scause != 21 &&
+       info->scause != 23)
+        return 0;
+
+    // 2. Lay dia chi MMIO bi truy cap
+
+    uint64 gpa = info->stval;
+
+    if(gpa < GUEST_UART_BASE ||
+       gpa >= GUEST_UART_BASE + GUEST_UART_SIZE)
+        return 0;
+
+    // 3. Kiem tra Trap den tu Guest
+
+    if(!(info->hstatus & TEST_SPV))
+        return -1;
+
+    // Kiem tra htval neu phan cung cung cap
+
+    if(info->htval != 0 &&
+       info->htval != (gpa >> 2))
+        return -1;
+
+    // 4. Kiem tra dia chi instruction
+
+    if(info->sepc < g->gpa_base ||
+       (info->sepc & 3))
+        return -1;
+
+    uint64 offset = info->sepc - g->gpa_base;
+
+    if(offset >= code_size ||
+       code_size - offset < 8)
+        return -1;
+
+    // 5. Doc instruction gay ra Fault
+
+    uint inst = 0;
+
+    if(gstage_guest_read(
+        g,
+        info->sepc,
+        &inst,
+        sizeof(inst)
+    ) < 0)
+        return -1;
+
+    // 6. Giai ma instruction
+
+    uint opcode = inst & 0x7f;
+
+    uint funct3 = (inst >> 12) & 0x7;
+
+    uint rs1 = (inst >> 15) & 0x1f;
+
+    uint64 uart_offset = gpa - GUEST_UART_BASE;
+
+    // 7. Gia lap lenh SB ghi UART
+
+    if(info->scause == 23 &&
+       opcode == 0x23 &&
+       funct3 == 0 &&
+       uart_offset == UART_THR)
+    {
+        uint rs2 = (inst >> 20) & 0x1f;
+
+        int imm = ((inst >> 25) << 5) |
+                  ((inst >> 7) & 0x1f);
+
+        if(imm & 0x800)
+            imm -= 0x1000;
+
+        if(info->gpr[rs1] + (uint64)imm != gpa)
+            return -1;
+
+        uchar value = info->gpr[rs2] & 0xff;
+
+        printk("[W8-MMIO] Store Guest-page Fault\n");
+        printk("[W8-MMIO] GPA = 0x%lx\n", gpa);
+        printk("[W8-MMIO] Instruction = 0x%x\n", inst);
+        printk("[W8-MMIO] UART character = %c\n", value);
+        printk("[GUEST-UART] %c\n", value);
+        printk("[W8-MMIO] UART WRITE PASS\n");
+
+        return 1;
+    }
+
+    // 8. Gia lap lenh LBU doc UART LSR
+
+    if(info->scause == 21 &&
+       opcode == 0x03 &&
+       funct3 == 4 &&
+       uart_offset == UART_LSR)
+    {
+        uint rd = (inst >> 7) & 0x1f;
+
+        int imm = inst >> 20;
+
+        if(imm & 0x800)
+            imm -= 0x1000;
+
+        if(info->gpr[rs1] + (uint64)imm != gpa)
+            return -1;
+
+        if(rd != 0)
+            info->gpr[rd] = UART_LSR_READY;
+
+        printk("[W8-MMIO] Load Guest-page Fault\n");
+        printk("[W8-MMIO] GPA = 0x%lx\n", gpa);
+        printk("[W8-MMIO] UART LSR = 0x%x\n",
+               UART_LSR_READY);
+        printk("[W8-MMIO] UART READ PASS\n");
+
+        return 1;
+    }
+
+    printk("[W8-MMIO] Unsupported UART access\n");
 
     return -1;
 }

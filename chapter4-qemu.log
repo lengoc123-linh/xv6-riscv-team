@@ -1,0 +1,609 @@
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/lexuanngoc-20233553/xv6-riscv-team=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/printf.o user/printf.c
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_cat user/cat.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_cat > user/cat.asm
+riscv64-linux-gnu-objdump -t user/_cat | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/cat.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_echo user/echo.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_echo > user/echo.asm
+riscv64-linux-gnu-objdump -t user/_echo | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/echo.sym
+# forktest has less library code linked in - needs to be small
+# in order to be able to max out the proc table.
+riscv64-linux-gnu-ld -z max-page-size=4096 -N -e main -Ttext 0 -o user/_forktest user/forktest.o user/ulib.o user/usys.o
+riscv64-linux-gnu-ld: warning: user/_forktest has a LOAD segment with RWX permissions
+riscv64-linux-gnu-objdump -S user/_forktest > user/forktest.asm
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_grep user/grep.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_grep > user/grep.asm
+riscv64-linux-gnu-objdump -t user/_grep | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/grep.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_init user/init.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_init > user/init.asm
+riscv64-linux-gnu-objdump -t user/_init | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/init.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_kill user/kill.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_kill > user/kill.asm
+riscv64-linux-gnu-objdump -t user/_kill | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/kill.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_ln user/ln.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_ln > user/ln.asm
+riscv64-linux-gnu-objdump -t user/_ln | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/ln.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_ls user/ls.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_ls > user/ls.asm
+riscv64-linux-gnu-objdump -t user/_ls | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/ls.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_mkdir user/mkdir.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_mkdir > user/mkdir.asm
+riscv64-linux-gnu-objdump -t user/_mkdir | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/mkdir.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_rm user/rm.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_rm > user/rm.asm
+riscv64-linux-gnu-objdump -t user/_rm | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/rm.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_sh user/sh.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_sh > user/sh.asm
+riscv64-linux-gnu-objdump -t user/_sh | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/sh.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_stressfs user/stressfs.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_stressfs > user/stressfs.asm
+riscv64-linux-gnu-objdump -t user/_stressfs | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/stressfs.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_usertests user/usertests.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_usertests > user/usertests.asm
+riscv64-linux-gnu-objdump -t user/_usertests | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/usertests.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_grind user/grind.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_grind > user/grind.asm
+riscv64-linux-gnu-objdump -t user/_grind | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/grind.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_wc user/wc.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_wc > user/wc.asm
+riscv64-linux-gnu-objdump -t user/_wc | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/wc.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_zombie user/zombie.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_zombie > user/zombie.asm
+riscv64-linux-gnu-objdump -t user/_zombie | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/zombie.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_logstress user/logstress.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_logstress > user/logstress.asm
+riscv64-linux-gnu-objdump -t user/_logstress | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/logstress.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_forphan user/forphan.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_forphan > user/forphan.asm
+riscv64-linux-gnu-objdump -t user/_forphan | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/forphan.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_dorphan user/dorphan.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_dorphan > user/dorphan.asm
+riscv64-linux-gnu-objdump -t user/_dorphan | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/dorphan.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_sync user/sync.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_sync > user/sync.asm
+riscv64-linux-gnu-objdump -t user/_sync | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/sync.sym
+riscv64-linux-gnu-ld -z max-page-size=4096 -T user/user.ld -o user/_hello user/hello.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-linux-gnu-objdump -S user/_hello > user/hello.asm
+riscv64-linux-gnu-objdump -t user/_hello | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/hello.sym
+mkfs/mkfs fs.img README user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync user/_hello 
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 990 blocks have been allocated
+balloc: write bitmap block at sector 46
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 3 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0 -cpu rv64,h=true
+
+[H-TEST] Starting H-extension CSR test
+[H-TEST] Reading hstatus...
+[W3-H] hstatus = 0x200000000
+
+[H-TEST] Reading hgatp...
+[H-TEST] hgatp = 0x0
+[H-TEST] CSR test completed successfully
+
+bat dau khoi chay ram test
+[W4-GUEST] Bat dau khoi tao Guest RAM
+[W4-GUEST] Page 0: GPA=0x40000000 HostPA=0x87fff000
+[W4-GUEST] Page 1: GPA=0x40001000 HostPA=0x87ffe000
+[W4-GUEST] Page 2: GPA=0x40002000 HostPA=0x87ffd000
+[W4-GUEST] Page 3: GPA=0x40003000 HostPA=0x87ffc000
+[W4-GUEST] RAM SIZE = 16384 bytes
+[W4-GUEST] Phan bo RAM thanh cong
+khoi tao test ram o guest thanh cong 
+[W4-GSTAGE] Starting G-stage mapping test
+[W4-GSTAGE] Root PA = 0x8001c000
+[W4-GSTAGE] Root size = 16384 bytes
+[W5-RWX] Page 0: R=1 W=0 X=1\n[W4-GSTAGE] Mapped page 0
+[W5-RWX] Page 1: R=1 W=1 X=0\n[W4-GSTAGE] Mapped page 1
+[W5-RWX] Page 2: R=1 W=1 X=0\n[W4-GSTAGE] Mapped page 2
+[W5-RWX] Page 3: R=1 W=1 X=0\n[W4-GSTAGE] Mapped page 3
+[W4-GSTAGE] PASS page 0: GPA=0x40000000 HPA=0x87fff000
+[W4-GSTAGE] PASS page 1: GPA=0x40001000 HPA=0x87ffe000
+[W4-GSTAGE] PASS page 2: GPA=0x40002000 HPA=0x87ffd000
+[W4-GSTAGE] PASS page 3: GPA=0x40003000 HPA=0x87ffc000
+[W4-GSTAGE] All mappings verified\n[W5-RWX] TEST PASS: R/W/X permissions verified\n
+[W4-HGATP] Starting hgatp configuration test
+[W4-HGATP] Root PA = 0x8001c000
+[W4-HGATP] Old hgatp = 0x0
+[W4-HGATP] Expected hgatp = 0x800000000008001c
+[W4-HGATP] Readback = 0x800000000008001c
+[W4-HGATP] Restored = 0x0
+[W4-HGATP] MODE = 8
+[W4-HGATP] PPN = 0x8001c
+[W4-HGATP] TEST PASS
+
+[W4-VS] Starting VS-mode test
+
+[W7-CSR] START VIRTUAL TIMER CSR TEST
+[W7-CSR] HVIP set   = 0xe0
+[W7-CSR] HVIP clear = 0xa0
+[W7-CSR] Test 1: HVIP PASS
+[W7-CSR] HIP = 0x40
+[W7-CSR] Test 2: HIP PASS
+[W7-CSR] HIE set   = 0x40
+[W7-CSR] HIE clear = 0x0
+[W7-CSR] Test 3: HIE PASS
+[W7-CSR] HIDELEG set   = 0x40
+[W7-CSR] HIDELEG clear = 0x0
+[W7-CSR] VSIP = 0x20
+[W7-CSR] Test 4: HIDELEG + VSIP PASS
+[W7-CSR] HTIMEDELTA = 0x1000
+[W7-CSR] Test 5: HTIMEDELTA PASS
+[W7-CSR] HCOUNTEREN set   = 0x2
+[W7-CSR] HCOUNTEREN clear = 0x0
+[W7-CSR] Test 6: HCOUNTEREN PASS
+[W7-CSR] Test 7: CSR RESTORE PASS
+[W7-CSR] Result: 7/7 tests passed
+[W7-CSR] ALL VIRTUAL TIMER CSR TESTS PASSED
+
+[W6-MEM] START MEMORY TEST
+[W6-MEM] Test 1: Single-page read PASS
+[W6-MEM] Test 2: Cross-page read PASS
+[W6-MEM] Data = ABCD
+[W6-MEM] Test 3: Invalid GPA rejected PASS
+[W6-MEM] Test 4: Out-of-bound read rejected PASS
+[W6-MEM] Test 5: GPA below base rejected PASS
+[W6-MEM] Result: 5/5 tests passed
+[W6-MEM] ALL MEMORY ACCESS TESTS PASSED
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x40000000
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x40000008
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = 72
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x40000008
+[W7-TRAP] Resume PC = 0x4000000c
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 1
+[W6-VCPU] Current PC = 0x40000008
+[W6-VCPU] Resume PC = 0x4000000c
+[W6-VCPU] Guest SP = 0x40004000
+[W6-VCPU] Guest a0 = 72
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x40000008
+[W5-VCPU] Guest a0 = 72
+[W5-VCPU] Guest SP = 0x40004000
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #1
+[W6-HCALL] Service = 1
+[W6-HCALL] PUTCHAR
+[GUEST] H
+[W6-HCALL] Return value = 0
+[W6-HCALL] Resume PC = 0x4000000c
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x4000000c
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x40000020
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = 1073742192
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x40000020
+[W7-TRAP] Resume PC = 0x40000024
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 2
+[W6-VCPU] Current PC = 0x40000020
+[W6-VCPU] Resume PC = 0x40000024
+[W6-VCPU] Guest SP = 0x40004000
+[W6-VCPU] Guest a0 = 1073742192
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x40000020
+[W5-VCPU] Guest a0 = 1073742192
+[W5-VCPU] Guest SP = 0x40004000
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #2
+[W6-HCALL] Service = 2
+[W6-HCALL] WRITE
+[W6-HCALL] GPA = 0x40000170
+[W6-HCALL] Length = 17
+[GUEST] Hello from Guest!
+[W6-HCALL] Return value = 17
+[W6-HCALL] Resume PC = 0x40000024
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x40000024
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x40000038
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = 1073758208
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x40000038
+[W7-TRAP] Resume PC = 0x4000003c
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 3
+[W6-VCPU] Current PC = 0x40000038
+[W6-VCPU] Resume PC = 0x4000003c
+[W6-VCPU] Guest SP = 0x40004000
+[W6-VCPU] Guest a0 = 1073758208
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x40000038
+[W5-VCPU] Guest a0 = 1073758208
+[W5-VCPU] Guest SP = 0x40004000
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #3
+[W6-HCALL] Service = 2
+[W6-HCALL] WRITE
+[W6-HCALL] GPA = 0x40004000
+[W6-HCALL] Length = 1
+[W6-HCALL] Invalid Guest memory
+[W6-HCALL] Return value = -1
+[W6-HCALL] Resume PC = 0x4000003c
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x4000003c
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x40000048
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = -1
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x40000048
+[W7-TRAP] Resume PC = 0x4000004c
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 4
+[W6-VCPU] Current PC = 0x40000048
+[W6-VCPU] Resume PC = 0x4000004c
+[W6-VCPU] Guest SP = 0x40004000
+[W6-VCPU] Guest a0 = -1
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x40000048
+[W5-VCPU] Guest a0 = -1
+[W5-VCPU] Guest SP = 0x40004000
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #4
+[W6-HCALL] Service = 99
+[W6-HCALL] Unknown service
+[W6-HCALL] Return value = -1
+[W6-HCALL] Resume PC = 0x4000004c
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x4000004c
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x40000090
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = 0
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x40000090
+[W7-TRAP] Resume PC = 0x40000094
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 5
+[W6-VCPU] Current PC = 0x40000090
+[W6-VCPU] Resume PC = 0x40000094
+[W6-VCPU] Guest SP = 0x40004000
+[W6-VCPU] Guest a0 = 0
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x40000090
+[W5-VCPU] Guest a0 = 0
+[W5-VCPU] Guest SP = 0x40004000
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #5
+[W6-HCALL] Service = 4
+[W7-HCALL] SET_TIMER
+[W7-TIMER] Invalid timer delay
+[W7-HCALL] SET_TIMER rejected
+[W6-HCALL] Return value = -1
+[W6-HCALL] Resume PC = 0x40000094
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x40000094
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x400000a8
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = 1000000
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x400000a8
+[W7-TRAP] Resume PC = 0x400000ac
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 6
+[W6-VCPU] Current PC = 0x400000a8
+[W6-VCPU] Resume PC = 0x400000ac
+[W6-VCPU] Guest SP = 0x40004000
+[W6-VCPU] Guest a0 = 1000000
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x400000a8
+[W5-VCPU] Guest a0 = 1000000
+[W5-VCPU] Guest SP = 0x40004000
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #6
+[W6-HCALL] Service = 4
+[W7-HCALL] SET_TIMER
+
+[W7-TIMER] SET_TIMER request
+[W7-TIMER] Current time = 3874803
+[W7-TIMER] Timer delay = 1000000
+[W7-TIMER] Deadline = 4874803
+[W7-TIMER] Timer armed = 1
+[W7-TIMER] Timer configured successfully
+[W7-HCALL] SET_TIMER PASS
+[W6-HCALL] Return value = 0
+[W6-HCALL] Resume PC = 0x400000ac
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x400000ac
+[W7-TIMER] Programming stimecmp = 4874803
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = -9223372036854775803
+[W4-VS] VM Exit sepc = 0x400000c0
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = 0
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: INTERRUPT
+[W7-TRAP] Cause code = 5
+[W7-TRAP] Supervisor Timer Interrupt
+[W7-TRAP] Resume PC unchanged
+[W7-TRAP] Current PC = 0x400000c0
+[W7-TRAP] Resume PC = 0x400000c0
+[W7-TRAP] Resume valid = 1
+
+[W7-TIMER] HOST TIMER INTERRUPT
+[W7-TIMER] scause = 0x8000000000000005
+
+[W7-TIMER] TIMER EXPIRED
+[W7-TIMER] Current time = 4897867
+[W7-TIMER] Deadline = 4874803
+[W7-INJECT] HVIP = 0xe0
+[W7-INJECT] HIP = 0x40
+[W7-INJECT] VSIP = 0x20
+[W7-INJECT] VSTIP asserted
+[W7-INJECT] Timer pending = 1
+[W7-INJECT] Timer count = 1
+[W7-INJECT] TEST PASS
+[W7-TIMER] Resume PC = 0x400000c0
+[W7-TIMER] Returning to Guest
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x400000c0
+[W7-VIRQ] Injecting timer into VS-mode
+[W7-VIRQ] Software pending = 1
+[W7-VIRQ] HIP = 0x40 VSIP = 0x20
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x40000150
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = -9223372036854775803
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x40000150
+[W7-TRAP] Resume PC = 0x40000154
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 8
+[W6-VCPU] Current PC = 0x40000150
+[W6-VCPU] Resume PC = 0x40000154
+[W6-VCPU] Guest SP = 0x40003fe0
+[W6-VCPU] Guest a0 = -9223372036854775803
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x40000150
+[W5-VCPU] Guest a0 = -9223372036854775803
+[W5-VCPU] Guest SP = 0x40003fe0
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #8
+[W6-HCALL] Service = 6
+
+[W7-VIRQ] TIMER_ACK received
+[W7-VIRQ] Guest scause = 0x8000000000000005
+[W7-VIRQ] Guest vscause = 0x8000000000000005
+[W7-VIRQ] Guest vsepc = 0x400000c0
+[W7-VIRQ] Timer pending = 1
+[W7-VIRQ] Timer armed = 0
+[W7-VIRQ] Timer count = 1
+[W7-VIRQ] Guest Timer Interrupt received
+[W7-VIRQ] Virtual timer pending cleared
+[W7-VIRQ] Guest interrupt handler PASS
+[W6-HCALL] Return value = 0
+[W6-HCALL] Resume PC = 0x40000154
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x40000154
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x400000f4
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = 1
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x400000f4
+[W7-TRAP] Resume PC = 0x400000f8
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 9
+[W6-VCPU] Current PC = 0x400000f4
+[W6-VCPU] Resume PC = 0x400000f8
+[W6-VCPU] Guest SP = 0x40004000
+[W6-VCPU] Guest a0 = 1
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x400000f4
+[W5-VCPU] Guest a0 = 1
+[W5-VCPU] Guest SP = 0x40004000
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #9
+[W6-HCALL] Service = 5
+
+[W7-FINAL] VIRTUAL TIMER TEST
+[W7-FINAL] Host timer count = 1
+[W7-FINAL] Guest interrupt count = 1
+[W7-FINAL] Timer pending = 0
+[W7-FINAL] Guest Timer Interrupt PASS
+[W7-FINAL] Guest Resume after interrupt PASS
+[W7-FINAL] ALL VIRTUAL TIMER TESTS PASSED
+[W6-HCALL] Return value = 0
+[W6-HCALL] Resume PC = 0x400000f8
+[W4-VS] Guest code size = 388
+[W4-VS] Guest entry GPA = 0x40000000
+[W4-VS] hgatp = 0x800000000008001c
+[W6-RESUME] Enter Guest at PC = 0x400000f8
+[W7-VIRQ] Software pending = 0
+[W7-VIRQ] HIP = 0x0 VSIP = 0x0
+[W4-VS] VM Exit scause = 10
+[W4-VS] VM Exit sepc = 0x40000104
+[W4-VS] hstatus at exit = 0x200000180
+[W4-VS] Guest a0 = 0
+[W4-VS] stval=0x0 htval=0x0
+
+[W7-TRAP] Type: EXCEPTION
+[W7-TRAP] Cause code = 10
+[W7-TRAP] VS-ECALL detected
+[W7-TRAP] Resume PC = PC + 4
+[W7-TRAP] Current PC = 0x40000104
+[W7-TRAP] Resume PC = 0x40000108
+[W7-TRAP] Resume valid = 1
+
+[W6-VCPU] STATE CAPTURED
+[W6-VCPU] Exit count = 10
+[W6-VCPU] Current PC = 0x40000104
+[W6-VCPU] Resume PC = 0x40000108
+[W6-VCPU] Guest SP = 0x40004000
+[W6-VCPU] Guest a0 = 0
+[W6-VCPU] Valid GPR mask = 0xffffffff
+[W6-VCPU] Resume valid = 1
+[W6-VCPU] Resume PC prepared successfully
+[W5-VCPU] Snapshot captured
+[W5-VCPU] Guest PC = 0x40000104
+[W5-VCPU] Guest a0 = 0
+[W5-VCPU] Guest SP = 0x40004000
+[W5-VCPU] scause = 10
+[W5-VCPU] hstatus = 0x200000180
+
+[W6-HCALL] VM Exit #10
+[W6-HCALL] Service = 3
+[W6-HCALL] EXIT
+[W6-HCALL] Guest exit status = 0
+[W6-HCALL] Total VM Exits = 10
+[W6-HCALL] Guest completed successfully
+[W6-HCALL] Returned to Host
+[W4-VS] Returned to Host successfully
+[W2-VM] Before: no PTE at VA=0x4000
+[W2-VM] After: VA=0x4000 PA=0x87f4b000 PTE=0x21fd2c17
+[W2-VM] PASS: walk + mappages
+hart 1 starting
+hart 2 starting
+[W2] PID=1 scause=8 sepc=0x3a4 syscall=15
+[W2] PID=1 scause=8 sepc=0x3ac syscall=17
+[W2] PID=1 scause=8 sepc=0x3a4 syscall=15
+[W2] PID=1 scause=8 sepc=0x3dc syscall=10
+[W2] PID=1 scause=8 sepc=0x3dc syscall=10
+init: starting sh
+[W2] PID=1 scause=8 sepc=0x35c syscall=1
+[W[3W-3F-OFROKR]K ]p ipid=d=0
+2
+[W2] PID=2 scause=8 sepc=0x39c syscall=7
+[W3] PID=2 entering exec, a7=7
+[W2] PID=1 scause=8 sepc=0x36c syscall=3
+[W3] PID=2 exec returned, a0=0x1
+[W2] PID=2 scause=8 sepc=0xc8c syscall=15
+[W2] PID=2 scause=8 sepc=0xc74 syscall=21
+$ [W2] PID=2 scause=8 sepc=0xc64 syscall=5
+qemu-system-riscv64: terminating on signal 15 from pid 53075 (/usr/bin/gnome-system-monitor)

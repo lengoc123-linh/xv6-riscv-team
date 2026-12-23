@@ -12,8 +12,8 @@ struct guest {
   uint64 ram_size;
   void *ram_pages[GUEST_RAM_PAGES];
 };
-
 int guest_ram_init(struct guest *g);
 void guest_ram_free(struct guest *g);
 int guest_run(struct guest *g);
+int guest_launch(void);
 #endif
